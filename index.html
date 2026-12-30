@@ -104,9 +104,9 @@
 
     .handheld {
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
       height: 100%;
-      max-height: 820px;
+      max-height: 860px;
       background: linear-gradient(160deg, var(--body-top) 0%, var(--body-matte) 45%, var(--body-bottom) 100%);
       border-radius: 36px;
       border: 2px solid var(--body-edge);
@@ -114,7 +114,7 @@
         0 25px 60px rgba(0, 0, 0, 0.85),
         inset 0 2px 4px rgba(255, 255, 255, 0.08),
         inset 0 -4px 10px rgba(0, 0, 0, 0.7);
-      padding: 16px 18px 20px;
+      padding: 14px 16px 16px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -127,8 +127,45 @@
         border-radius: 0;
         border: none;
         max-height: 100%;
-        padding: calc(12px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+        padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
       }
+    }
+
+    /* Landscape Rotate Mode */
+    .handheld.landscape-mode {
+      position: fixed;
+      width: 100vh;
+      width: 100dvh;
+      height: 100vw;
+      max-width: none;
+      max-height: none;
+      transform: rotate(90deg);
+      transform-origin: center center;
+      border-radius: 0;
+      border: none;
+      padding: 8px 14px;
+    }
+
+    .handheld.landscape-mode .brand,
+    .handheld.landscape-mode .footer-bar {
+      display: none;
+    }
+
+    .handheld.landscape-mode .screen-bezel {
+      max-height: 56%;
+    }
+
+    /* Touch Mode & Hide Controls */
+    .handheld.touch-mode .controls-area,
+    .handheld.controls-hidden .controls-area,
+    .handheld.controls-hidden .mid-controls {
+      display: none;
+    }
+
+    .handheld.touch-mode .screen-bezel,
+    .handheld.controls-hidden .screen-bezel {
+      max-height: none;
+      flex: 1;
     }
 
     /* Top Status Bar */
@@ -160,12 +197,12 @@
     /* Brand Header */
     .brand {
       text-align: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .brand h1 {
       margin: 0;
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
       letter-spacing: 1.5px;
       color: var(--accent-yellow);
@@ -185,12 +222,12 @@
     /* LCD Screen Bezel */
     .screen-bezel {
       background: var(--bezel-dark);
-      padding: 8px;
+      padding: 7px;
       border-radius: 16px;
       box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255,255,255,0.06);
       flex: 1;
       max-height: 360px;
-      min-height: 220px;
+      min-height: 180px;
       display: flex;
       flex-direction: column;
     }
@@ -246,6 +283,10 @@
       align-items: center;
       background: #000;
       overflow: hidden;
+      transform-origin: center center;
+      transition: transform 0.08s ease-out;
+      touch-action: none;
+      pointer-events: auto;
     }
 
     #j2me-container canvas,
@@ -409,22 +450,65 @@
       z-index: 20;
     }
 
-    /* Mid Control Pills (MENU, PAUSE, THEME, SOUND) */
+    /* Quick Adjust Toolbar */
+    .quick-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      margin: 8px 0 4px;
+    }
+
+    .qt-btn {
+      flex: 1;
+      background: linear-gradient(180deg, #32373d 0%, #1d2024 100%);
+      border: 1px solid #0e1012;
+      color: #cdd3d8;
+      font-family: inherit;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 6px 2px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 2px 3px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+
+    .qt-btn:active, .qt-btn.active {
+      background: var(--accent-yellow);
+      color: #16181a;
+    }
+
+    /* Placement Shift Controls (U POS) */
+    .placement-bar {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 4px;
+    }
+
+    .placement-bar.open {
+      display: flex;
+    }
+
+    /* Mid Control Pills (MENU, PAUSE, THEME, SOUND, PAD/TOUCH) */
     .mid-controls {
       display: flex;
       justify-content: space-around;
-      margin: 14px 0 10px;
+      margin: 8px 0 8px;
     }
 
     .pill-wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
 
     .pill-btn {
-      width: 34px;
+      width: 32px;
       height: 10px;
       border-radius: 99px;
       background: linear-gradient(180deg, #4b5056 0%, #2a2e33 100%);
@@ -439,17 +523,17 @@
 
     .pill-label {
       font-size: 9px;
-      letter-spacing: 1.2px;
+      letter-spacing: 1px;
       color: #b5bcc2;
       text-transform: uppercase;
     }
 
-    /* Bottom Controls */
+    /* Bottom Controls: Multi-touch D-Pad + Action Buttons */
     .controls-area {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 2px 4px 8px;
+      padding: 2px 4px 6px;
     }
 
     .dpad-housing {
@@ -463,12 +547,14 @@
       display: flex;
       justify-content: center;
       align-items: center;
+      touch-action: none;
     }
 
     .dpad-cross {
       width: 114px;
       height: 114px;
       position: relative;
+      pointer-events: none;
     }
 
     .dpad-btn {
@@ -480,11 +566,10 @@
       justify-content: center;
       align-items: center;
       font-size: 13px;
-      cursor: pointer;
       box-shadow: 0 3px 6px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.12);
     }
 
-    .dpad-btn:active, .dpad-btn.active {
+    .dpad-btn.active {
       background: #171a1d;
       color: var(--accent-yellow);
     }
@@ -502,7 +587,6 @@
       height: 40px;
       background: radial-gradient(circle, #181a1d 30%, #2a2e33 100%);
       border-radius: 50%;
-      pointer-events: none;
     }
 
     .action-buttons {
@@ -545,6 +629,7 @@
       justify-content: center;
       align-items: center;
       cursor: pointer;
+      touch-action: none;
     }
 
     .round-btn.yellow {
@@ -601,7 +686,7 @@
 </head>
 <body>
 
-  <div class="handheld">
+  <div class="handheld" id="handheld">
     <div class="top-bar">
       <div class="power-indicator">
         <span class="led"></span>
@@ -665,6 +750,25 @@
       </div>
     </div>
 
+    <!-- Quick Adjust Toolbar -->
+    <div class="quick-toolbar">
+      <button class="qt-btn" id="btn-zoom-out" title="Zoom Out">-</button>
+      <button class="qt-btn" id="btn-zoom-in" title="Zoom In">+</button>
+      <button class="qt-btn" id="btn-pos-toggle" title="Placement">U POS</button>
+      <button class="qt-btn" id="btn-rotate" title="Landscape">ROT</button>
+      <button class="qt-btn" id="btn-fullscreen" title="Fullscreen">FULL</button>
+      <button class="qt-btn" id="btn-hide-ui" title="Show/Hide Controls">HIDE</button>
+    </div>
+
+    <!-- Placement Shift Controls (U POS) -->
+    <div class="placement-bar" id="placement-bar">
+      <button class="qt-btn" data-move="0,-12">↑</button>
+      <button class="qt-btn" data-move="0,12">↓</button>
+      <button class="qt-btn" data-move="-12,0">←</button>
+      <button class="qt-btn" data-move="12,0">→</button>
+      <button class="qt-btn" id="btn-pos-reset">RESET</button>
+    </div>
+
     <!-- Mid Pill Controls -->
     <div class="mid-controls">
       <div class="pill-wrap">
@@ -680,19 +784,23 @@
         <span class="pill-label">THEME</span>
       </div>
       <div class="pill-wrap">
+        <button class="pill-btn" id="btn-touch" aria-label="Touch Mode"></button>
+        <span class="pill-label" id="touch-label">PAD</span>
+      </div>
+      <div class="pill-wrap">
         <button class="pill-btn" id="btn-sound" aria-label="Sound"></button>
         <span class="pill-label" id="sound-label">SOUND</span>
       </div>
     </div>
 
-    <!-- D-Pad & Action Buttons -->
+    <!-- Multi-Touch Glide D-Pad & Action Buttons -->
     <div class="controls-area">
-      <div class="dpad-housing">
+      <div class="dpad-housing" id="dpad-housing">
         <div class="dpad-cross">
-          <button class="dpad-btn dpad-up" data-key="ArrowUp" aria-label="Up">▲</button>
-          <button class="dpad-btn dpad-down" data-key="ArrowDown" aria-label="Down">▼</button>
-          <button class="dpad-btn dpad-left" data-key="ArrowLeft" aria-label="Left">◀</button>
-          <button class="dpad-btn dpad-right" data-key="ArrowRight" aria-label="Right">▶</button>
+          <div class="dpad-btn dpad-up">▲</div>
+          <div class="dpad-btn dpad-down">▼</div>
+          <div class="dpad-btn dpad-left">◀</div>
+          <div class="dpad-btn dpad-right">▶</div>
           <div class="dpad-center"></div>
         </div>
       </div>
@@ -719,7 +827,7 @@
         <span></span><span></span><span></span><span></span><span></span><span></span>
         <span></span><span></span><span></span><span></span><span></span><span></span>
       </div>
-      <span>02 / J2ME</span>
+      <span>03 / J2ME</span>
     </div>
   </div>
 
@@ -766,6 +874,7 @@
     applyTheme(themeIndex);
 
     // ---- DOM Refs ----
+    const handheldEl = document.getElementById('handheld');
     const lcdStage = document.getElementById('lcd-stage');
     const lcdMenu = document.getElementById('lcd-menu');
     const j2meContainer = document.getElementById('j2me-container');
@@ -784,6 +893,8 @@
     const btnMenu = document.getElementById('btn-menu');
     const btnPause = document.getElementById('btn-pause');
     const btnTheme = document.getElementById('btn-theme');
+    const btnTouch = document.getElementById('btn-touch');
+    const touchLabel = document.getElementById('touch-label');
     const btnSound = document.getElementById('btn-sound');
     const soundLabel = document.getElementById('sound-label');
 
@@ -959,7 +1070,7 @@
       fetchAndSaveFromUrl(fetchUrlInput.value.trim(), fetchNameInput.value.trim());
     });
 
-    // Support auto-fetch via URL params: ?game_url=...&game_name=...
+    // Auto-fetch via URL params: ?game_url=...&game_name=...
     const params = new URLSearchParams(window.location.search);
     if (params.get('game_url')) {
       fetchAndSaveFromUrl(params.get('game_url'), params.get('game_name') || 'TelegramGame.jar');
@@ -1026,6 +1137,23 @@
       showToast(`THEME: ${themes[themeIndex].label}`);
     });
 
+    // ---- Touch Game Mode Toggle ----
+    let isTouchMode = localStorage.getItem('rp_touch_mode') === '1';
+    function applyTouchMode() {
+      handheldEl.classList.toggle('touch-mode', isTouchMode);
+      touchLabel.textContent = isTouchMode ? 'TOUCH' : 'PAD';
+      localStorage.setItem('rp_touch_mode', isTouchMode ? '1' : '0');
+      setTimeout(updateAutoResolution, 50);
+    }
+    applyTouchMode();
+
+    btnTouch.addEventListener('click', () => {
+      haptic('light');
+      isTouchMode = !isTouchMode;
+      applyTouchMode();
+      showToast(isTouchMode ? 'TOUCH MODE ON' : 'D-PAD MODE ON');
+    });
+
     btnSound.addEventListener('click', () => {
       haptic('light');
       isMuted = !isMuted;
@@ -1033,7 +1161,7 @@
       showToast(isMuted ? 'SOUND OFF' : 'SOUND ON');
     });
 
-    // ---- Touch D-Pad & Action Buttons ----
+    // ---- Keyboard Dispatcher ----
     function dispatchGameKey(key, type) {
       const target = j2meContainer.querySelector('canvas') || window;
       const evt = new KeyboardEvent(type, {
@@ -1045,7 +1173,89 @@
       target.dispatchEvent(evt);
     }
 
-    document.querySelectorAll('[data-key]').forEach((btn) => {
+    // ---- Multi-Touch Glide D-Pad (Rotate/Slide + Diagonals) ----
+    const dpadHousing = document.getElementById('dpad-housing');
+    const dpadEls = {
+      ArrowUp: document.querySelector('.dpad-up'),
+      ArrowDown: document.querySelector('.dpad-down'),
+      ArrowLeft: document.querySelector('.dpad-left'),
+      ArrowRight: document.querySelector('.dpad-right')
+    };
+    const activeDpadKeys = new Set();
+    const dpadTouchIds = new Set();
+
+    function setDpadKeys(nextKeys) {
+      activeDpadKeys.forEach((k) => {
+        if (!nextKeys.has(k)) {
+          activeDpadKeys.delete(k);
+          dpadEls[k]?.classList.remove('active');
+          dispatchGameKey(k, 'keyup');
+        }
+      });
+      nextKeys.forEach((k) => {
+        if (!activeDpadKeys.has(k)) {
+          activeDpadKeys.add(k);
+          dpadEls[k]?.classList.add('active');
+          haptic('light');
+          dispatchGameKey(k, 'keydown');
+        }
+      });
+    }
+
+    function getDpadKeysFromPoint(x, y) {
+      const rect = dpadHousing.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = x - cx;
+      const dy = y - cy;
+      const dist = Math.hypot(dx, dy);
+      const keys = new Set();
+      if (dist < 14) return keys;
+
+      const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+      if (angle >= -112.5 && angle <= -67.5) keys.add('ArrowUp');
+      else if (angle > -67.5 && angle < -22.5) { keys.add('ArrowUp'); keys.add('ArrowRight'); }
+      else if (angle >= -22.5 && angle <= 22.5) keys.add('ArrowRight');
+      else if (angle > 22.5 && angle < 67.5) { keys.add('ArrowDown'); keys.add('ArrowRight'); }
+      else if (angle >= 67.5 && angle <= 112.5) keys.add('ArrowDown');
+      else if (angle > 112.5 && angle < 157.5) { keys.add('ArrowDown'); keys.add('ArrowLeft'); }
+      else if (angle >= 157.5 || angle <= -157.5) keys.add('ArrowLeft');
+      else if (angle > -157.5 && angle < -112.5) { keys.add('ArrowUp'); keys.add('ArrowLeft'); }
+      return keys;
+    }
+
+    function updateDpadFromTouches(e) {
+      e.preventDefault();
+      const combined = new Set();
+      for (let i = 0; i < e.touches.length; i++) {
+        const t = e.touches[i];
+        if (dpadTouchIds.has(t.identifier)) {
+          getDpadKeysFromPoint(t.clientX, t.clientY).forEach((k) => combined.add(k));
+        }
+      }
+      setDpadKeys(combined);
+    }
+
+    dpadHousing.addEventListener('touchstart', (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        dpadTouchIds.add(e.changedTouches[i].identifier);
+      }
+      updateDpadFromTouches(e);
+    }, { passive: false });
+
+    dpadHousing.addEventListener('touchmove', updateDpadFromTouches, { passive: false });
+
+    const clearEndedDpadTouches = (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        dpadTouchIds.delete(e.changedTouches[i].identifier);
+      }
+      updateDpadFromTouches(e);
+    };
+    dpadHousing.addEventListener('touchend', clearEndedDpadTouches, { passive: false });
+    dpadHousing.addEventListener('touchcancel', clearEndedDpadTouches, { passive: false });
+
+    // Multi-touch Action Buttons (A & B)
+    document.querySelectorAll('.round-btn[data-key]').forEach((btn) => {
       const key = btn.getAttribute('data-key');
       const press = (e) => {
         e.preventDefault();
@@ -1066,9 +1276,93 @@
       btn.addEventListener('mouseleave', release);
     });
 
-    // Prevent Telegram swipe-to-close on background touches
+    // ---- Zoom (+/-), Placement (U POS), Rotate, Fullscreen, Hide/Show ----
+    let gameScale = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    function applyGameTransform() {
+      j2meContainer.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${gameScale})`;
+    }
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      haptic('light');
+      gameScale = Math.min(2.5, +(gameScale + 0.1).toFixed(2));
+      applyGameTransform();
+      showToast(`ZOOM: ${Math.round(gameScale * 100)}%`);
+    });
+
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      haptic('light');
+      gameScale = Math.max(0.5, +(gameScale - 0.1).toFixed(2));
+      applyGameTransform();
+      showToast(`ZOOM: ${Math.round(gameScale * 100)}%`);
+    });
+
+    const placementBar = document.getElementById('placement-bar');
+    const btnPosToggle = document.getElementById('btn-pos-toggle');
+    btnPosToggle.addEventListener('click', () => {
+      haptic('light');
+      placementBar.classList.toggle('open');
+      btnPosToggle.classList.toggle('active');
+    });
+
+    placementBar.querySelectorAll('[data-move]').forEach((b) => {
+      b.addEventListener('click', () => {
+        haptic('light');
+        const [dx, dy] = b.getAttribute('data-move').split(',').map(Number);
+        offsetX += dx;
+        offsetY += dy;
+        applyGameTransform();
+      });
+    });
+
+    document.getElementById('btn-pos-reset').addEventListener('click', () => {
+      haptic('light');
+      gameScale = 1;
+      offsetX = 0;
+      offsetY = 0;
+      applyGameTransform();
+      showToast('POSITION RESET');
+    });
+
+    const btnRotate = document.getElementById('btn-rotate');
+    btnRotate.addEventListener('click', () => {
+      haptic('light');
+      const active = handheldEl.classList.toggle('landscape-mode');
+      btnRotate.classList.toggle('active', active);
+      setTimeout(updateAutoResolution, 80);
+      showToast(active ? 'LANDSCAPE ON' : 'PORTRAIT ON');
+    });
+
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    btnFullscreen.addEventListener('click', () => {
+      haptic('light');
+      if (tg && typeof tg.requestFullscreen === 'function') {
+        tg.isFullscreen ? tg.exitFullscreen?.() : tg.requestFullscreen();
+      } else if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+      btnFullscreen.classList.toggle('active');
+    });
+
+    const btnHideUi = document.getElementById('btn-hide-ui');
+    btnHideUi.addEventListener('click', () => {
+      haptic('light');
+      const hidden = handheldEl.classList.toggle('controls-hidden');
+      btnHideUi.textContent = hidden ? 'SHOW' : 'HIDE';
+      btnHideUi.classList.toggle('active', hidden);
+      setTimeout(updateAutoResolution, 80);
+    });
+
+    // Forward touch events smoothly inside game screen, block Telegram close-swipe outside
     document.addEventListener('touchmove', (e) => {
-      if (!e.target.closest('.game-list') && !e.target.closest('.lcd-menu')) {
+      const inScrollable = e.target.closest('.game-list') || e.target.closest('.lcd-menu');
+      const inGameCanvas = e.target.closest('#j2me-container');
+      const inDpad = e.target.closest('#dpad-housing');
+      if (!inScrollable && !inGameCanvas && !inDpad) {
         e.preventDefault();
       }
     }, { passive: false });
