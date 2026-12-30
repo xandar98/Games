@@ -1,1 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Retro Pocket J2ME</title>
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- CheerpJ 3 (Java/J2ME in Browser via WebAssembly) -->
+  <script src="https://cjrtnc.leaningtech.com/3.0/cj3loader.js"></script>
+  <style>
+    :root {
+      --bg-outer: #0b0d0e;
+      --body-matte: #1c1f22;
+      --body-edge: #2b3035;
+      --bezel-dark: #111315;
+      --lcd-bg: #a3b56c;
+      --lcd-bg-dark: #8ea158;
+      --lcd-ink: #1b2410;
+      --accent-yellow: #f4c644;
+      --accent-orange: #e87234;
+      --text-muted: #98a0a6;
+    }
 
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-outer);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* Handheld Device Shell */
+    .handheld {
+      width: 100%;
+      max-width: 400px;
+      height: 100%;
+      max-height: 820px;
+      background: linear-gradient(160deg, #24282c 0%, var(--body-matte) 45%, #16181a 100%);
+      border-radius: 36px;
+      border: 2px solid var(--body-edge);
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.85),
+        inset 0 2px 4px rgba(255, 255, 255, 0.08),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.7);
+      padding: 18px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    @media (max-width: 420px) {
+      .handheld {
+        border-radius: 0;
+        border: none;
+        max-height: 100%;
+        padding: calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+      }
+    }
+
+    /* Top Status Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .power-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9eff6e;
+      box-shadow: 0 0 8px #9eff6e;
+    }
+
+    /* Brand Header */
+    .brand {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: var(--accent-yellow);
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.75);
+      font-family: 'Arial Black', Impact, system-ui, sans-serif;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 10px;
+      letter-spacing: 3.5px;
+      color: #c2c8cc;
+      text-transform: uppercase;
+    }
+
+    /* LCD Screen Bezel */
+    .screen-bezel {
+      background: var(--bezel-dark);
+      padding: 8px;
+      border-radius: 16px;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255,255,255,0.06);
+      flex: 1;
+      max-height: 360px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lcd-screen {
+      flex: 1;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(27, 36, 16, 0.04) 0px,
+          rgba(27, 36, 16, 0.04) 2px,
+          transparent 2px,
+          transparent 4px
+        ),
+        linear-gradient(135deg, var(--lcd-bg) 0%, var(--lcd-bg-dark) 100%);
+      border-radius: 10px;
+      color: var(--lcd-ink);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 2px solid #596634;
+      box-shadow: inset 0 0 18px rgba(27, 36, 16, 0.25);
+    }
+
+    .lcd-hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 6px 10px;
+      border-bottom: 1.5px solid rgba(27, 36, 16, 0.25);
+      text-transform: uppercase;
+    }
+
+    /* Dynamic Game Stage / Canvas Container */
+    .lcd-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #j2me-container {
+      width: 100%;
+      height: 100%;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      background: #000;
+    }
+
+    /* LCD Menu Overlay */
+    .lcd-menu {
+      position: absolute;
+      inset: 0;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .menu-title {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      border-bottom: 2px solid var(--lcd-ink);
+      padding-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .lcd-btn {
+      background: transparent;
+      border: 2px solid var(--lcd-ink);
+      color: var(--lcd-ink);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 8px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .lcd-btn:active, .lcd-btn.primary {
+      background: var(--lcd-ink);
+      color: var(--lcd-bg);
+    }
+
+    .game-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .game-item {
+      border: 1.5px solid var(--lcd-ink);
+      padding: 6px 8px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      gap: 6px;
+    }
+
+    .game-item-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .game-item-del {
+      background: transparent;
+      border: 1px solid var(--lcd-ink);
+      color: var(--lcd-ink);
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 6px;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+
+    .empty-msg {
+      font-size: 11px;
+      line-height: 1.5;
+      opacity: 0.85;
+      text-align: center;
+      margin: auto 0;
+    }
+
+    .status-toast {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      right: 8px;
+      background: var(--lcd-ink);
+      color: var(--lcd-bg);
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 3px;
+      text-align: center;
+      display: none;
+      z-index: 20;
+    }
+
+    /* Small Control Pills (MENU, PAUSE, SOUND) */
+    .mid-controls {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      margin: 18px 0 14px;
+    }
+
+    .pill-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      width: 34px;
+      height: 10px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, #4b5056 0%, #2a2e33 100%);
+      border: 1px solid #121417;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.7), inset 0 1px 1px rgba(255,255,255,0.2);
+      cursor: pointer;
+    }
+
+    .pill-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    }
+
+    .pill-label {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      color: #b5bcc2;
+      text-transform: uppercase;
+    }
+
+    /* Bottom Controls: D-Pad + Action Buttons */
+    .controls-area {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 4px 10px;
+    }
+
+    /* D-Pad */
+    .dpad-housing {
+      width: 152px;
+      height: 152px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #25292d, #121417);
+      border: 2px solid #0c0d0f;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.85), 0 1px 0 rgba(255,255,255,0.06);
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .dpad-cross {
+      width: 118px;
+      height: 118px;
+      position: relative;
+    }
+
+    .dpad-btn {
+      position: absolute;
+      background: linear-gradient(145deg, #32373d, #1e2125);
+      border: 1px solid #101214;
+      color: #cdd3d8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.12);
+    }
+
+    .dpad-btn:active, .dpad-btn.active {
+      background: #171a1d;
+      color: var(--accent-yellow);
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.9);
+    }
+
+    .dpad-up { top: 0; left: 39px; width: 40px; height: 42px; border-radius: 8px 8px 0 0; }
+    .dpad-down { bottom: 0; left: 39px; width: 40px; height: 42px; border-radius: 0 0 8px 8px; }
+    .dpad-left { left: 0; top: 39px; width: 42px; height: 40px; border-radius: 8px 0 0 8px; }
+    .dpad-right { right: 0; top: 39px; width: 42px; height: 40px; border-radius: 0 8px 8px 0; }
+
+    .dpad-center {
+      position: absolute;
+      top: 39px;
+      left: 39px;
+      width: 40px;
+      height: 40px;
+      background: radial-gradient(circle, #181a1d 30%, #2a2e33 100%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    /* Action Buttons (Yellow & Orange) */
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-right: 4px;
+    }
+
+    .action-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-wrap.offset-up {
+      transform: translateY(-16px);
+    }
+
+    .action-ring {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #121417;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: inset 0 4px 8px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.06);
+    }
+
+    .round-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: none;
+      font-size: 22px;
+      font-weight: 900;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.06s ease;
+    }
+
+    .round-btn.yellow {
+      background: radial-gradient(circle at 35% 30%, #ffe27a 0%, var(--accent-yellow) 60%, #b88c1e 100%);
+      color: #2d2207;
+      box-shadow: 0 5px 10px rgba(0,0,0,0.6), inset 0 2px 3px rgba(255,255,255,0.6);
+    }
+
+    .round-btn.orange {
+      background: radial-gradient(circle at 35% 30%, #ff9d63 0%, var(--accent-orange) 60%, #9b3e11 100%);
+      color: #3a1204;
+      box-shadow: 0 5px 10px rgba(0,0,0,0.6), inset 0 2px 3px rgba(255,255,255,0.45);
+    }
+
+    .round-btn:active, .round-btn.active {
+      transform: scale(0.93);
+      filter: brightness(0.92);
+    }
+
+    .action-label {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      color: #c2c8cc;
+      text-transform: uppercase;
+    }
+
+    /* Footer */
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      color: #6c747a;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    .speaker-dots {
+      display: grid;
+      grid-template-columns: repeat(6, 3px);
+      gap: 4px;
+    }
+
+    .speaker-dots span {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #0a0c0d;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.06);
+    }
+
+    /* Hidden file input */
+    #jar-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="handheld">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="power-indicator">
+        <span class="led"></span>
+        <span>POWER ON</span>
+      </div>
+      <span>RS-01 / J2ME</span>
+    </div>
+
+    <!-- Title -->
+    <div class="brand">
+      <h1>RETRO POCKET</h1>
+      <p>THE POCKET J2ME CLUB</p>
+    </div>
+
+    <!-- LCD Screen -->
+    <div class="screen-bezel">
+      <div class="lcd-screen">
+        <div class="lcd-hud">
+          <span id="hud-mode">MENU</span>
+          <span id="hud-status">READY</span>
+          <span>● LCD</span>
+        </div>
+
+        <div class="lcd-stage">
+          <!-- J2ME / CheerpJ Canvas Mount -->
+          <div id="j2me-container"></div>
+
+          <!-- Built-in LCD Menu Overlay -->
+          <div class="lcd-menu" id="lcd-menu">
+            <div class="menu-title">
+              <span>SAVED GAMES</span>
+              <span id="game-count">0</span>
+            </div>
+
+            <button class="lcd-btn primary" id="add-game-btn">
+              <span>+ ADD .JAR GAME</span>
+              <span>FILE</span>
+            </button>
+
+            <div class="game-list" id="game-list">
+              <div class="empty-msg">
+                Kono game add kora nei.<br/>
+                Uporer "+ ADD .JAR GAME" button-e tap kore phone theke .jar file select koro.
+              </div>
+            </div>
+          </div>
+
+          <div class="status-toast" id="status-toast"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Small Pill Buttons -->
+    <div class="mid-controls">
+      <div class="pill-wrap">
+        <button class="pill-btn" id="btn-menu" aria-label="Menu"></button>
+        <span class="pill-label">MENU</span>
+      </div>
+      <div class="pill-wrap">
+        <button class="pill-btn" id="btn-pause" aria-label="Pause"></button>
+        <span class="pill-label">PAUSE</span>
+      </div>
+      <div class="pill-wrap">
+        <button class="pill-btn" id="btn-sound" aria-label="Sound"></button>
+        <span class="pill-label" id="sound-label">SOUND</span>
+      </div>
+    </div>
+
+    <!-- D-Pad & Action Buttons -->
+    <div class="controls-area">
+      <div class="dpad-housing">
+        <div class="dpad-cross">
+          <button class="dpad-btn dpad-up" data-key="ArrowUp" aria-label="Up">▲</button>
+          <button class="dpad-btn dpad-down" data-key="ArrowDown" aria-label="Down">▼</button>
+          <button class="dpad-btn dpad-left" data-key="ArrowLeft" aria-label="Left">◀</button>
+          <button class="dpad-btn dpad-right" data-key="ArrowRight" aria-label="Right">▶</button>
+          <div class="dpad-center"></div>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <div class="action-wrap">
+          <div class="action-ring">
+            <button class="round-btn yellow" data-key="Enter" aria-label="OK / Fire">↗</button>
+          </div>
+          <span class="action-label">OK / A</span>
+        </div>
+        <div class="action-wrap offset-up">
+          <div class="action-ring">
+            <button class="round-btn orange" data-key=" " aria-label="Action / B">●</button>
+          </div>
+          <span class="action-label">ACT / B</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer-bar">
+      <span>ORIGINAL LCD SERIES</span>
+      <div class="speaker-dots">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <span>01 / J2ME</span>
+    </div>
+  </div>
+
+  <!-- Hidden file picker for .jar -->
+  <input type="file" id="jar-input" accept=".jar,.zip,application/java-archive" />
+
+  <script>
+    // ---- Telegram WebApp Integration ----
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#0b0d0e');
+    }
+
+    function haptic(type = 'light') {
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred(type);
+      } else if (navigator.vibrate) {
+        navigator.vibrate(15);
+      }
+    }
+
+    // ---- UI References ----
+    const lcdMenu = document.getElementById('lcd-menu');
+    const j2meContainer = document.getElementById('j2me-container');
+    const gameListEl = document.getElementById('game-list');
+    const gameCountEl = document.getElementById('game-count');
+    const hudModeEl = document.getElementById('hud-mode');
+    const hudStatusEl = document.getElementById('hud-status');
+    const statusToast = document.getElementById('status-toast');
+    const jarInput = document.getElementById('jar-input');
+    const addGameBtn = document.getElementById('add-game-btn');
+    const btnMenu = document.getElementById('btn-menu');
+    const btnPause = document.getElementById('btn-pause');
+    const btnSound = document.getElementById('btn-sound');
+    const soundLabel = document.getElementById('sound-label');
+
+    let isMuted = false;
+    let cheerpInitialized = false;
+    let currentGameActive = false;
+
+    function showToast(msg, ms = 2500) {
+      statusToast.textContent = msg;
+      statusToast.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        statusToast.style.display = 'none';
+      }, ms);
+    }
+
+    // ---- IndexedDB Storage for .jar Files ----
+    const DB_NAME = 'RetroPocketJ2MEDB';
+    const STORE_NAME = 'games';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveGame(name, arrayBuffer) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).add({ name, data: arrayBuffer, addedAt: Date.now() });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getAllGames() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteGame(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function renderGames() {
+      const games = await getAllGames();
+      gameCountEl.textContent = games.length;
+      if (!games.length) {
+        gameListEl.innerHTML = `
+          <div class="empty-msg">
+            Kono game add kora nei.<br/>
+            Uporer "+ ADD .JAR GAME" button-e tap kore phone theke .jar file select koro.
+          </div>`;
+        return;
+      }
+
+      gameListEl.innerHTML = '';
+      games.forEach((g) => {
+        const item = document.createElement('div');
+        item.className = 'game-item';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'game-item-name';
+        nameEl.textContent = `► ${g.name.replace(/\.jar$/i, '')}`;
+        nameEl.onclick = () => launchJarGame(g);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'game-item-del';
+        delBtn.textContent = 'X';
+        delBtn.onclick = async (e) => {
+          e.stopPropagation();
+          haptic('medium');
+          await deleteGame(g.id);
+          renderGames();
+          showToast('GAME DELETED');
+        };
+
+        item.appendChild(nameEl);
+        item.appendChild(delBtn);
+        gameListEl.appendChild(item);
+      });
+    }
+
+    // ---- Add .jar File ----
+    addGameBtn.addEventListener('click', () => {
+      haptic('light');
+      jarInput.value = '';
+      jarInput.click();
+    });
+
+    jarInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        showToast('SAVING GAME...', 5000);
+        const buf = await file.arrayBuffer();
+        await saveGame(file.name, buf);
+        await renderGames();
+        showToast(`ADDED: ${file.name}`);
+      } catch (err) {
+        showToast('ERROR SAVING FILE');
+      }
+    });
+
+    // ---- CheerpJ J2ME Runner ----
+    async function launchJarGame(game) {
+      haptic('medium');
+      lcdMenu.style.display = 'none';
+      j2meContainer.style.display = 'flex';
+      hudModeEl.textContent = 'J2ME';
+      hudStatusEl.textContent = 'LOADING';
+      currentGameActive = true;
+
+      try {
+        if (!cheerpInitialized) {
+          showToast('STARTING JAVA ENGINE...', 10000);
+          await cheerpjInit();
+          cheerpInitialized = true;
+        }
+
+        // Write .jar bytes into CheerpJ virtual filesystem (/files/)
+        const safeName = 'game.jar';
+        await cheerpOSAddStringFile(`/str/${safeName}`, new Uint8Array(game.data));
+
+        // Mount display inside the LCD container
+        j2meContainer.innerHTML = '';
+        const rect = j2meContainer.getBoundingClientRect();
+        cheerpjCreateDisplay(Math.floor(rect.width), Math.floor(rect.height), j2meContainer);
+
+        hudStatusEl.textContent = 'RUNNING';
+        showToast(`RUNNING: ${game.name}`);
+
+        // Execute JAR (Requires FreeJ2ME/MicroEmulator wrapper for full MIDlet support)
+        await cheerpjRunJar(`/str/${safeName}`);
+      } catch (err) {
+        hudStatusEl.textContent = 'ERROR';
+        showToast('MIDLET ENGINE NEEDED FOR THIS JAR', 4000);
+        console.error(err);
+      }
+    }
+
+    // ---- Pill Controls ----
+    btnMenu.addEventListener('click', () => {
+      haptic('light');
+      const showingMenu = lcdMenu.style.display !== 'none';
+      if (showingMenu && currentGameActive) {
+        lcdMenu.style.display = 'none';
+        j2meContainer.style.display = 'flex';
+        hudModeEl.textContent = 'J2ME';
+      } else {
+        lcdMenu.style.display = 'flex';
+        j2meContainer.style.display = 'none';
+        hudModeEl.textContent = 'MENU';
+      }
+    });
+
+    btnPause.addEventListener('click', () => {
+      haptic('light');
+      dispatchGameKey('p', 'keydown');
+      setTimeout(() => dispatchGameKey('p', 'keyup'), 100);
+      showToast('PAUSE / RESUME');
+    });
+
+    btnSound.addEventListener('click', () => {
+      haptic('light');
+      isMuted = !isMuted;
+      soundLabel.textContent = isMuted ? 'MUTED' : 'SOUND';
+      showToast(isMuted ? 'SOUND OFF' : 'SOUND ON');
+    });
+
+    // ---- Touch D-Pad & Action Buttons -> Keyboard Events ----
+    function dispatchGameKey(key, type) {
+      const target = j2meContainer.querySelector('canvas') || window;
+      const evt = new KeyboardEvent(type, {
+        key,
+        code: key === ' ' ? 'Space' : key,
+        bubbles: true,
+        cancelable: true
+      });
+      target.dispatchEvent(evt);
+    }
+
+    document.querySelectorAll('[data-key]').forEach((btn) => {
+      const key = btn.getAttribute('data-key');
+
+      const press = (e) => {
+        e.preventDefault();
+        btn.classList.add('active');
+        haptic('light');
+        dispatchGameKey(key, 'keydown');
+      };
+
+      const release = (e) => {
+        e.preventDefault();
+        btn.classList.remove('active');
+        dispatchGameKey(key, 'keyup');
+      };
+
+      btn.addEventListener('touchstart', press, { passive: false });
+      btn.addEventListener('touchend', release, { passive: false });
+      btn.addEventListener('touchcancel', release, { passive: false });
+      btn.addEventListener('mousedown', press);
+      btn.addEventListener('mouseup', release);
+      btn.addEventListener('mouseleave', release);
+    });
+
+    // Init game library on load
+    renderGames();
+  </script>
+</body>
+</html>
